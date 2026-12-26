@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MF Tracker (100+ Schemes)</title>
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --navy: #0F172A;
+      --navy-2: #1E293B;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --primary: #2563EB;
+      --green: #059669;
+      --green-bg: #ECFDF5;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --purple: #7C3AED;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+    }
+
+    .header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .btn-refresh {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-refresh:disabled { opacity: 0.6; }
+    .threshold-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px; font-size: 12px; color: #CBD5E1;
+    }
+    .threshold-row input {
+      width: 52px; padding: 3px 6px; border-radius: 6px; border: 1px solid #475569;
+      background: var(--navy-2); color: #fff; text-align: center; font-weight: 600; font-size: 12px;
+    }
+    .progress-bar-wrap {
+      display: none; height: 4px; background: var(--navy-2); border-radius: 4px; margin-top: 8px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: #38BDF8; transition: width 0.2s ease;
+    }
+
+    .summary-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 12px 6px;
+    }
+    .summary-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .summary-card .label {
+      font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .summary-card .val { font-size: 17px; font-weight: 700; margin-top: 4px; }
+    .summary-card .sub { font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .profit { color: var(--green); }
+    .loss { color: var(--red); }
+
+    .filter-bar {
+      display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 8px;
+    }
+    .filter-input {
+      width: 100%; padding: 9px 12px; border: 1px solid #CBD5E1; border-radius: 10px;
+      font-size: 13.5px; background: #fff;
+    }
+    .filter-pills { display: flex; gap: 6px; }
+    .f-pill {
+      flex: 1; border: 1px solid var(--border); background: #fff; color: var(--muted);
+      border-radius: 8px; padding: 6px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .f-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .view { display: none; padding: 4px 12px 16px; }
+    .view.active { display: block; }
+
+    .fund-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .fund-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .fund-name { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .fund-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .badge { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-ok { background: var(--green-bg); color: var(--green); }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); }
+    .badge-crit { background: var(--red-bg); color: var(--red); }
+
+    .fund-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .stat-box .s-lbl { font-size: 10.5px; color: var(--muted); }
+    .stat-box .s-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+    .fund-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-sm {
+      flex: 1; border: 1px solid var(--border); background: #F8FAFC; color: var(--text);
+      border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm.primary { background: #EFF6FF; color: var(--primary); border-color: #BFDBFE; }
+
+    .folio-details {
+      display: none; margin-top: 10px; background: #F8FAFC; border-radius: 10px; padding: 10px; font-size: 12px;
+    }
+    .folio-details.open { display: block; }
+    .folio-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+    .folio-row:last-child { border-bottom: none; }
+
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    table { border-collapse: collapse; width: 100%; min-width: 780px; font-size: 12.5px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child {
+      text-align: left; position: sticky; left: 0; background: #fff; z-index: 2;
+      box-shadow: 2px 0 4px rgba(0,0,0,0.04); max-width: 170px; overflow: hidden; text-overflow: ellipsis;
+    }
+    th { background: var(--navy-2) !important; color: #fff; font-weight: 700; font-size: 11.5px; }
+    tr.folio-tr td { background: #F8FAFC; font-size: 11.5px; color: #334155; }
+    tr.total-tr td { background: #E2E8F0 !important; font-weight: 700; color: var(--navy); }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 15px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .form-group input { width: 100%; padding: 9px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; }
+    .inline-row { display: flex; gap: 8px; align-items: center; }
+    .import-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .folio-edit-row {
+      display: grid; grid-template-columns: 1.1fr 1fr 1fr auto; gap: 6px; margin-bottom: 8px; align-items: center;
+    }
+    .folio-edit-row input { padding: 8px 6px; font-size: 13px; border: 1px solid #CBD5E1; border-radius: 6px; width: 100%; }
+    .btn-primary {
+      width: 100%; background: var(--green); color: #fff; border: none; border-radius: 10px;
+      padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #E2E8F0; color: var(--navy); border: none; border-radius: 8px;
+      padding: 8px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-purple {
+      background: var(--purple); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-danger {
+      background: var(--red-bg); color: var(--red); border: none; border-radius: 6px;
+      padding: 7px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); height: 62px; z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: none; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; font-size: 11.5px; font-weight: 600; color: var(--muted); gap: 2px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 50; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: #fff; width: 100%; max-width: 600px; max-height: 90vh;
+      border-radius: 18px 18px 0 0; padding: 16px; overflow-y: auto;
+    }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-hdr h3 { margin: 0; font-size: 16px; }
+    .tf-pills { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tf-pill {
+      flex: 1; padding: 7px 0; border-radius: 8px; border: none; background: #E2E8F0;
+      color: var(--navy); font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .tf-pill.active { background: var(--primary); color: #fff; }
+    .search-item { padding: 10px 8px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; }
+    .search-item b { color: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-top">
+      <h1>Mutual Fund Tracker</h1>
+      <button id="btnRefresh" class="btn-refresh" onclick="fetchAll()">Refresh</button>
+    </div>
+    <div class="threshold-row">
+      <span id="lastUpdated">Ready · Tap Refresh for live NAVs</span>
+      <label>52W Drop: <input id="thresholdInput" type="number" step="0.5" min="0.5" value="5.0" onchange="renderAll()" /> %</label>
+    </div>
+    <div id="progressWrap" class="progress-bar-wrap">
+      <div id="progressFill" class="progress-bar-fill"></div>
+    </div>
+  </header>
+
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Invested</div>
+      <div class="val" id="sumInvested">--</div>
+      <div class="sub" id="sumSchemes" style="color:var(--muted);">--</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Current Value</div>
+      <div class="val" id="sumCurrent">--</div>
+      <div class="sub" id="sumNavDate" style="color:var(--muted);">--</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Overall P&amp;L</div>
+      <div class="val" id="sumPnl">--</div>
+      <div class="sub" id="sumPnlPct">--</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Active Alerts</div>
+      <div class="val" id="sumAlerts">--</div>
+      <div class="sub" id="sumLiveCount" style="color:var(--muted);">--</div>
+    </div>
+  </section>
+
+  <!-- SEARCH & FILTER BAR -->
+  <div id="filterBar" class="filter-bar">
+    <input id="schemeSearch" class="filter-input" type="search" placeholder="Filter schemes by name or folio..." oninput="renderAll()" />
+    <div class="filter-pills">
+      <button class="f-pill active" data-filter="all" onclick="setFilter('all', this)">All</button>
+      <button class="f-pill" data-filter="alerts" onclick="setFilter('alerts', this)">Alerts Only</button>
+      <button class="f-pill" data-filter="loss" onclick="setFilter('loss', this)">In Loss</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: DASHBOARD CARDS -->
+  <main id="view-dashboard" class="view active">
+    <div id="cardsContainer"></div>
+  </main>
+
+  <!-- VIEW 2: P&L TABLE -->
+  <main id="view-pnl" class="view">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">Swipe table left/right →</span>
+      <button class="btn-secondary" style="background:var(--green);color:#fff;" onclick="exportPnlCSV()">Export P&amp;L CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table id="pnlTable">
+        <thead>
+          <tr>
+            <th>Fund / Folio</th>
+            <th>Units</th>
+            <th>Avg NAV</th>
+            <th>Latest</th>
+            <th>15d Chg</th>
+            <th>Invested (₹)</th>
+            <th>Current (₹)</th>
+            <th>P&amp;L (₹)</th>
+            <th>P&amp;L (%)</th>
+          </tr>
+        </thead>
+        <tbody id="pnlBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- VIEW 3: MANAGE PORTFOLIO -->
+  <main id="view-manage" class="view">
+    <div class="panel">
+      <h3>Import / Sync Holdings (100+ Schemes Supported)</h3>
+      <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px;">
+        Import <b>portfolio.json</b> or a CSV (<code>scheme_code, name, folio_label, avg_nav, units</code>), or scan a CAS screenshot locally:
+      </p>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)" />
+      <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none" onchange="handleImportCSV(event)" />
+      <input type="file" id="ocrFileInput" accept="image/*" style="display:none" onchange="handleScreenshotOCR(event)" />
+      <div class="import-grid">
+        <button class="btn-purple" onclick="document.getElementById('jsonFileInput').click()">Import JSON</button>
+        <button class="btn-purple" style="background:#0F766E;" onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
+      </div>
+      <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="exportJSONBackup()">Export JSON Backup</button>
+      <button class="btn-primary" style="margin-top:8px;background:#2563EB;" onclick="document.getElementById('ocrFileInput').click()">
+        📷 Scan Screenshot (OCR)
+      </button>
+      <div id="ocrStatus" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+      <textarea id="ocrResultBox" rows="5" placeholder="Extracted screenshot text will appear here..." style="display:none;width:100%;margin-top:6px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:12px;"></textarea>
+      <div id="ocrPreviewWrap" style="display:none;margin-top:10px;">
+        <div style="font-size:12px;font-weight:700;color:#1E293B;margin-bottom:6px;">
+          Detected Rows (review &amp; tap Apply):
+        </div>
+        <div id="ocrPreviewRows"></div>
+        <button class="btn-primary" style="margin-top:8px;" onclick="applyOcrRows()">
+          ✅ Apply Detected Rows to Portfolio
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Add New Fund (Multi-Folio)</h3>
+      <div class="form-group">
+        <label>Fund Name</label>
+        <input id="newFundName" placeholder="e.g., Nippon Small Cap (Dir)" />
+      </div>
+      <div class="form-group">
+        <label>AMFI Scheme Code</label>
+        <div class="inline-row">
+          <input id="newFundCode" type="number" placeholder="e.g., 118778" />
+          <button class="btn-secondary" style="background:var(--primary);color:#fff;white-space:nowrap;" onclick="openSearchModal()">Search Code</button>
+        </div>
+      </div>
+      <label style="display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;">Folios</label>
+      <div id="folioFormRows"></div>
+      <button class="btn-secondary" style="margin-bottom:12px;" onclick="addFolioFormRow()">+ Add Another Folio</button>
+      <button class="btn-primary" onclick="saveNewFund()">Save Fund to Device</button>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">Saved Funds (<span id="manageCount">0</span>)</h3>
+        <button class="btn-secondary" onclick="resetDefaults()">Reset Defaults</button>
+      </div>
+      <div id="manageList"></div>
+    </div>
+  </main>
+
+  <!-- CHART MODAL -->
+  <div id="chartModal" class="modal-backdrop" onclick="if(event.target===this) closeChartModal()">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <h3 id="chartTitle">NAV Chart</h3>
+        <button class="btn-secondary" onclick="closeChartModal()">Close</button>
+      </div>
+      <div class="tf-pills">
+        <button class="tf-pill" data-days="30" onclick="updateChartTimeframe(30, this)">1M</button>
+        <button class="tf-pill" data-days="90" onclick="updateChartTimeframe(90, this)">3M</button>
+        <button class="tf-pill" data-days="180" onclick="updateChartTimeframe(180, this)">6M</button>
+        <button class="tf-pill active" data-days="365" onclick="updateChartTimeframe(365, this)">1Y</button>
+      </div>
+      <div id="chartMeta" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+      <canvas id="navChartCanvas" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- AMFI SEARCH MODAL -->
+  <div id="searchModal" class="modal-backdrop" onclick="if(event.target===this) closeSearchModal()">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <h3>Search AMFI Scheme Code</h3>
+        <button class="btn-secondary" onclick="closeSearchModal()">Close</button>
+      </div>
+      <div class="inline-row" style="margin-bottom:10px;">
+        <input id="searchQuery" placeholder="Type fund name (e.g., parag parikh direct)" style="flex:1;padding:9px;border:1px solid #CBD5E1;border-radius:8px;" />
+        <button class="btn-refresh" onclick="runAmfiSearch()">Search</button>
+      </div>
+      <div id="searchStatus" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
+      <div id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchView('dashboard', this)">
+      <span class="nav-icon">📊</span><span>Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('pnl', this)">
+      <span class="nav-icon">💹</span><span>P&amp;L Table</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('manage', this)">
+      <span class="nav-icon">⚙️</span><span>Manage</span>
+    </button>
+  </nav>
+
+<script>
+const DEFAULT_PORTFOLIO = [
+  {
+    name: "Edelweiss Equity Savings (Dir)",
+    scheme_code: 140347,
+    folios: [{ label: "Folio 0383", avg_nav: 31.3775, units: 3.187 }]
+  },
+  {
+    name: "HDFC Flexi Cap (Reg)",
+    scheme_code: 101762,
+    folios: [
+      { label: "Folio 1342", avg_nav: 2022.4719, units: 17.8 },
+      { label: "Folio 6476", avg_nav: 1970.9333, units: 54.289 }
+    ]
+  },
+  {
+    name: "HDFC Mid Cap (Reg)",
+    scheme_code: 105758,
+    folios: [{ label: "Folio 6476", avg_nav: 207.74563, units: 182.916 }]
+  },
+  {
+    name: "ICICI Pru Value (Reg)",
+    scheme_code: 102594,
+    folios: [
+      { label: "Folio 9289", avg_nav: 459.36235, units: 109.935 },
+      { label: "Folio 3333", avg_nav: 480.82702, units: 8.319 },
+      { label: "Folio 0158", avg_nav: 456.14232, units: 124.961 }
+    ]
+  },
+  {
+    name: "Invesco Small Cap (Reg)",
+    scheme_code: 145139,
+    folios: [
+      { label: "Folio 2676", avg_nav: 48.6126, units: 102.854 },
+      { label: "Folio 3056", avg_nav: 48.5283, units: 208.126 },
+      { label: "Folio 9726", avg_nav: 49.0328, units: 244.734 }
+    ]
+  },
+  {
+    name: "Parag Parikh Flexi Cap (Reg)",
+    scheme_code: 122640,
+    folios: [
+      { label: "Folio 5378", avg_nav: 84.0289, units: 357.02 },
+      { label: "Folio 4063", avg_nav: 82.60189, units: 278.444 }
+    ]
+  },
+  {
+    name: "WhiteOak Multi Asset (Dir)",
+    scheme_code: 151745,
+    folios: [{ label: "Folio 5247", avg_nav: 16.77093, units: 59.627 }]
+  }
+];
+
+// Fallback seed NAVs from 24-Dec-2026 MF Central CAS
+const SEED_NAVS = {
+  140347: { latestNav: 31.3405, latestDateStr: "24-12-2026" },
+  101762: { latestNav: 2198.147, latestDateStr: "24-12-2026" },
+  105758: { latestNav: 207.800, latestDateStr: "24-12-2026" },
+  102594: { latestNav: 476.53, latestDateStr: "24-12-2026" },
+  145139: { latestNav: 52.53, latestDateStr: "24-12-2026" },
+  122640: { latestNav: 86.9819, latestDateStr: "24-12-2026" },
+  151745: { latestNav: 16.6880, latestDateStr: "24-12-2026" }
+};
+
+const STORAGE_KEY = "mf_tracker_portfolio_v4";
+const CACHE_KEY = "mf_tracker_nav_cache_v5";
+const BATCH_SIZE = 5;         // Fast /latest batch size
+const HIST_BATCH_SIZE = 1;    // 1 at a time prevents timeouts/rate limits
+const BATCH_DELAY_MS = 250;
+const HIST_DELAY_MS = 800;
+
+let portfolio = loadPortfolio();
+let metricsCache = loadNavCache();
+let activeChart = null;
+let activeChartFund = null;
+let pendingOcrRows = [];
+let activeFilter = "all";
+let isRefreshing = false;
+
+function loadPortfolio() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+}
+
+function savePortfolio() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolio));
+}
+
+function loadNavCache() {
+  let cached = {};
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) cached = JSON.parse(raw);
+  } catch (e) {}
+
+  for (const [code, s] of Object.entries(SEED_NAVS)) {
+    if (!cached[code] || !cached[code].latestNav) {
+      cached[code] = {
+        latestNav: s.latestNav,
+        latestDateStr: s.latestDateStr,
+        high52w: s.latestNav,
+        low52w: s.latestNav,
+        vsHigh: 0,
+        vsLow: 0,
+        chg15d: null,
+        hist: []
+      };
+    }
+  }
+  return cached;
+}
+
+function saveNavCache() {
+  try {
+    const slim = {};
+    for (const [code, m] of Object.entries(metricsCache)) {
+      if (!m) continue;
+      slim[code] = {
+        latestNav: m.latestNav,
+        latestDateStr: m.latestDateStr,
+        high52w: m.high52w,
+        low52w: m.low52w,
+        vsHigh: m.vsHigh,
+        vsLow: m.vsLow,
+        chg15d: m.chg15d,
+        hist: []
+      };
+    }
+    localStorage.setItem(CACHE_KEY, JSON.stringify(slim));
+  } catch (e) {}
+}
+
+function parseDMY(str) {
+  const [d, m, y] = str.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function fmtINR(num) {
+  return num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function setFilter(mode, btn) {
+  activeFilter = mode;
+  document.querySelectorAll(".f-pill").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  renderAll();
+}
+
+async function fetchLatestNav(code, retries = 3) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(`https://api.mfapi.in/mf/${code}/latest`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const data = json.data || [];
+      if (!data.length) throw new Error("Empty data");
+
+      const latestNav = parseFloat(data[0].nav);
+      const latestDateStr = data[0].date;
+      const prev = metricsCache[code] || {};
+
+      return {
+        latestNav,
+        latestDateStr,
+        high52w: prev.high52w || latestNav,
+        low52w: prev.low52w || latestNav,
+        vsHigh: prev.high52w ? ((latestNav - prev.high52w) / prev.high52w) * 100 : 0,
+        vsLow: prev.low52w > 0 ? ((latestNav - prev.low52w) / prev.low52w) * 100 : 0,
+        chg15d: prev.chg15d ?? null,
+        hist: prev.hist || []
+      };
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await delay(800 + attempt * 400);
+    }
+  }
+}
+
+async function fetchFundHistory(code, retries = 3) {
+  const end = new Date();
+  const start = new Date(end.getTime() - 380 * 86400000);
+  const fmt = d => d.toISOString().slice(0, 10); // YYYY-MM-DD
+  const urls = [
+    `https://api.mfapi.in/mf/${code}?startDate=${fmt(start)}&endDate=${fmt(end)}`,
+    `https://api.mfapi.in/mf/${code}`
+  ];
+
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const data = json.data || [];
+        if (!data.length) throw new Error("Empty data");
+
+        const latestNav = parseFloat(data[0].nav);
+        const latestDateStr = data[0].date;
+        const latestDate = parseDMY(latestDateStr);
+
+        const cutoff52w = new Date(latestDate.getTime() - 365 * 86400000);
+        const target15d = new Date(latestDate.getTime() - 15 * 86400000);
+
+        let high52w = latestNav, low52w = latestNav, nav15d = null;
+        const hist = [];
+
+        for (const row of data) {
+          const dt = parseDMY(row.date);
+          if (dt < cutoff52w) break;
+          const nav = parseFloat(row.nav);
+          if (nav > high52w) high52w = nav;
+          if (nav < low52w) low52w = nav;
+          if (nav15d === null && dt <= target15d) nav15d = nav;
+          hist.push({ dateStr: row.date, dt, nav });
+        }
+        hist.reverse();
+
+        return {
+          latestNav,
+          latestDateStr,
+          high52w,
+          low52w,
+          vsHigh: ((latestNav - high52w) / high52w) * 100,
+          vsLow: low52w > 0 ? ((latestNav - low52w) / low52w) * 100 : 0,
+          chg15d: nav15d ? ((latestNav - nav15d) / nav15d) * 100 : null,
+          hist
+        };
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (attempt < retries) await delay(1000 + attempt * 500);
+  }
+  throw lastErr || new Error("History fetch failed");
+}
+
+// Step 1: Fast batched /latest NAV refresh. Step 2: 1-by-1 15d & 52W sync with cooldown.
+async function fetchAll() {
+  if (isRefreshing) return;
+  isRefreshing = true;
+
+  const btn = document.getElementById("btnRefresh");
+  const pWrap = document.getElementById("progressWrap");
+  const pFill = document.getElementById("progressFill");
+  btn.disabled = true;
+  btn.textContent = "Loading...";
+  pWrap.style.display = "block";
+  pFill.style.width = "0%";
+
+  const uniqueCodes = Array.from(new Set(portfolio.map(f => f.scheme_code).filter(Boolean)));
+  const total = uniqueCodes.length;
+  let completed = 0;
+  let liveOk = 0;
+  let lastHistErr = "";
+
+  // Step 1: Fast /latest fetch
+  for (let i = 0; i < total; i += BATCH_SIZE) {
+    const batch = uniqueCodes.slice(i, i + BATCH_SIZE);
+    document.getElementById("lastUpdated").textContent =
+      `Refreshing NAV ${Math.min(i + BATCH_SIZE, total)}/${total}...`;
+
+    await Promise.allSettled(
+      batch.map(async (code) => {
+        try {
+          metricsCache[code] = await fetchLatestNav(code, 3);
+          liveOk++;
+        } catch (e) {
+          console.warn("Kept cached NAV for scheme", code, e);
+        } finally {
+          completed++;
+          pFill.style.width = `${Math.round((completed / total) * 100)}%`;
+        }
+      })
+    );
+
+    saveNavCache();
+    renderAll();
+    if (i + BATCH_SIZE < total) await delay(BATCH_DELAY_MS);
+  }
+
+  // Cooldown so API doesn't treat history calls as part of the /latest burst
+  const needHist = uniqueCodes.filter(code => !metricsCache[code] || metricsCache[code].chg15d === null);
+  if (needHist.length) {
+    document.getElementById("lastUpdated").textContent = "Preparing 15d & 52W sync...";
+    await delay(1500);
+  }
+
+  // Step 2: 1-by-1 background sync for 15-day change & 52W High/Low
+  for (let i = 0; i < needHist.length; i += HIST_BATCH_SIZE) {
+    const batch = needHist.slice(i, i + HIST_BATCH_SIZE);
+    document.getElementById("lastUpdated").textContent =
+      `Syncing 15d & 52W (${Math.min(i + HIST_BATCH_SIZE, needHist.length)}/${needHist.length})...`;
+
+    await Promise.allSettled(
+      batch.map(async (code) => {
+        try {
+          metricsCache[code] = await fetchFundHistory(code, 3);
+        } catch (e) {
+          lastHistErr = `Hist err ${code}: ${e.message}`;
+          document.getElementById("lastUpdated").textContent = lastHistErr;
+        }
+      })
+    );
+
+    saveNavCache();
+    renderAll();
+    if (i + HIST_BATCH_SIZE < needHist.length) await delay(HIST_DELAY_MS);
+  }
+
+  isRefreshing = false;
+  btn.disabled = false;
+  btn.textContent = "Refresh";
+  setTimeout(() => { pWrap.style.display = "none"; }, 600);
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const baseStatus = liveOk === total
+    ? `Updated ${timeStr} (${liveOk}/${total} live)`
+    : `Updated ${timeStr} (${liveOk}/${total} live, rest cached)`;
+  document.getElementById("lastUpdated").textContent = lastHistErr ? `${baseStatus} · ${lastHistErr}` : baseStatus;
+  renderAll();
+}
+
+function renderAll() {
+  const threshold = parseFloat(document.getElementById("thresholdInput").value) || 5.0;
+  const query = (document.getElementById("schemeSearch").value || "").trim().toLowerCase();
+  const cardsEl = document.getElementById("cardsContainer");
+  const pnlBody = document.getElementById("pnlBody");
+
+  const cardParts = [];
+  const rowParts = [];
+
+  let totalInv = 0, totalCur = 0, loadedInv = 0, alertCount = 0, loadedCount = 0;
+  const dates = new Set();
+
+  portfolio.forEach((fund, idx) => {
+    const m = metricsCache[fund.scheme_code];
+    const units = fund.folios.reduce((s, f) => s + f.units, 0);
+    const inv = fund.folios.reduce((s, f) => s + f.units * f.avg_nav, 0);
+    const wAvg = units > 0 ? inv / units : 0;
+
+    totalInv += inv;
+
+    let badgeCls = "badge-ok", badgeTxt = "OK", isAlert = false, isLoss = false;
+    let cur = 0, pnl = 0, pnlPct = 0, vsAvg = 0;
+
+    if (m) {
+      loadedCount++;
+      dates.add(m.latestDateStr);
+      cur = units * m.latestNav;
+      pnl = cur - inv;
+      pnlPct = inv > 0 ? (pnl / inv) * 100 : 0;
+      vsAvg = wAvg > 0 ? ((m.latestNav - wAvg) / wAvg) * 100 : 0;
+      isLoss = pnl < 0;
+
+      loadedInv += inv;
+      totalCur += cur;
+
+      if (vsAvg <= -5 || m.vsHigh <= -threshold) {
+        badgeCls = "badge-crit";
+        badgeTxt = m.vsHigh <= -threshold ? `52W ${m.vsHigh.toFixed(1)}%` : "Down >=5%";
+        isAlert = true;
+        alertCount++;
+      } else if (m.latestNav < wAvg) {
+        badgeCls = "badge-warn";
+        badgeTxt = "Below Avg";
+        isAlert = true;
+        alertCount++;
+      }
+    }
+
+    const matchesQuery =
+      !query ||
+      fund.name.toLowerCase().includes(query) ||
+      String(fund.scheme_code).includes(query) ||
+      fund.folios.some(f => f.label.toLowerCase().includes(query));
+
+    if (!matchesQuery) return;
+    if (activeFilter === "alerts" && !isAlert) return;
+    if (activeFilter === "loss" && !isLoss) return;
+
+    if (!m) {
+      cardParts.push(`
+        <div class="fund-card">
+          <div class="fund-name">${fund.name}</div>
+          <div class="fund-meta">Invested ₹${fmtINR(inv)} · Code ${fund.scheme_code} · Tap Refresh</div>
+        </div>`);
+      return;
+    }
+
+    const chg15dText = m.chg15d !== null
+      ? `<span class="${m.chg15d >= 0 ? 'profit' : 'loss'}"><b>15d ${m.chg15d >= 0 ? '+' : ''}${m.chg15d.toFixed(2)}%</b></span>`
+      : `<span>15d --</span>`;
+
+    const chg15dCell = m.chg15d !== null
+      ? `<td class="${m.chg15d >= 0 ? 'profit' : 'loss'}"><b>${m.chg15d >= 0 ? '+' : ''}${m.chg15d.toFixed(2)}%</b></td>`
+      : `<td style="color:var(--muted);">--</td>`;
+
+    const folioHtml = fund.folios.map(f => {
+      const fCur = f.units * m.latestNav;
+      const fInv = f.units * f.avg_nav;
+      const fPnl = fCur - fInv;
+      const fPct = fInv > 0 ? (fPnl / fInv) * 100 : 0;
+      return `<div class="folio-row">
+        <span><b>${f.label}</b> · ${f.units.toFixed(3)} u @ ₹${f.avg_nav.toFixed(2)}</span>
+        <span class="${fPnl >= 0 ? 'profit' : 'loss'}"><b>${fPnl >= 0 ? '+' : ''}₹${fmtINR(fPnl)}</b> (${fPct >= 0 ? '+' : ''}${fPct.toFixed(1)}%)</span>
+      </div>`;
+    }).join("");
+
+    cardParts.push(`
+      <div class="fund-card">
+        <div class="fund-top">
+          <div>
+            <div class="fund-name">${fund.name}</div>
+            <div class="fund-meta">Latest ₹${m.latestNav.toFixed(2)} · Avg ₹${wAvg.toFixed(2)} · ${chg15dText}</div>
+          </div>
+          <span class="badge ${badgeCls}">${badgeTxt}</span>
+        </div>
+        <div class="fund-stats">
+          <div class="stat-box"><div class="s-lbl">Invested</div><div class="s-val">₹${fmtINR(inv)}</div></div>
+          <div class="stat-box"><div class="s-lbl">Current</div><div class="s-val">₹${fmtINR(cur)}</div></div>
+          <div class="stat-box"><div class="s-lbl">P&amp;L</div><div class="s-val ${pnl >= 0 ? 'profit' : 'loss'}">${pnl >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%</div></div>
+        </div>
+        <div class="fund-actions">
+          <button class="btn-sm primary" onclick="openChartModal(${idx})">Chart (1Y)</button>
+          <button class="btn-sm" onclick="toggleFolio(${idx})">Folios &amp; 52W ▾</button>
+        </div>
+        <div id="folio-${idx}" class="folio-details">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--muted);">
+            <span>52W High: <b>₹${m.high52w.toFixed(2)}</b> (${m.vsHigh.toFixed(1)}%)</span>
+            <span>52W Low: <b>₹${m.low52w.toFixed(2)}</b> (+${m.vsLow.toFixed(1)}%)</span>
+          </div>
+          ${folioHtml}
+        </div>
+      </div>`);
+
+    rowParts.push(`
+      <tr>
+        <td><b>${fund.name}</b></td>
+        <td>${units.toFixed(3)}</td>
+        <td>${wAvg.toFixed(2)}</td>
+        <td>${m.latestNav.toFixed(2)}</td>
+        ${chg15dCell}
+        <td>${fmtINR(inv)}</td>
+        <td>${fmtINR(cur)}</td>
+        <td class="${pnl >= 0 ? 'profit' : 'loss'}"><b>${pnl >= 0 ? '+' : ''}${fmtINR(pnl)}</b></td>
+        <td class="${pnl >= 0 ? 'profit' : 'loss'}"><b>${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%</b></td>
+      </tr>`);
+
+    if (fund.folios.length > 1) {
+      fund.folios.forEach(f => {
+        const fInv = f.units * f.avg_nav;
+        const fCur = f.units * m.latestNav;
+        const fPnl = fCur - fInv;
+        const fPct = fInv > 0 ? (fPnl / fInv) * 100 : 0;
+        rowParts.push(`
+          <tr class="folio-tr">
+            <td>└─ ${f.label}</td>
+            <td>${f.units.toFixed(3)}</td>
+            <td>${f.avg_nav.toFixed(2)}</td>
+            <td>${m.latestNav.toFixed(2)}</td>
+            <td></td>
+            <td>${fmtINR(fInv)}</td>
+            <td>${fmtINR(fCur)}</td>
+            <td class="${fPnl >= 0 ? 'profit' : 'loss'}">${fPnl >= 0 ? '+' : ''}${fmtINR(fPnl)}</td>
+            <td class="${fPnl >= 0 ? 'profit' : 'loss'}">${fPct >= 0 ? '+' : ''}${fPct.toFixed(2)}%</td>
+          </tr>`);
+      });
+    }
+  });
+
+  const grandPnl = totalCur - loadedInv;
+  const grandPct = loadedInv > 0 ? (grandPnl / loadedInv) * 100 : 0;
+  rowParts.push(`
+    <tr class="total-tr">
+      <td>GRAND TOTAL (${portfolio.length})</td><td></td><td></td><td></td><td></td>
+      <td>${fmtINR(loadedInv)}</td><td>${fmtINR(totalCur)}</td>
+      <td class="${grandPnl >= 0 ? 'profit' : 'loss'}">${grandPnl >= 0 ? '+' : ''}${fmtINR(grandPnl)}</td>
+      <td class="${grandPnl >= 0 ? 'profit' : 'loss'}">${grandPct >= 0 ? '+' : ''}${grandPct.toFixed(2)}%</td>
+    </tr>`);
+
+  cardsEl.innerHTML = cardParts.join("") || `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">No schemes match your filter.</div>`;
+  pnlBody.innerHTML = rowParts.join("");
+
+  document.getElementById("sumInvested").textContent = totalInv ? "₹" + fmtINR(totalInv) : "--";
+  document.getElementById("sumSchemes").textContent = `${portfolio.length} scheme(s)`;
+  document.getElementById("sumCurrent").textContent = loadedInv ? "₹" + fmtINR(totalCur) : "--";
+  const pnlEl = document.getElementById("sumPnl");
+  pnlEl.textContent = loadedInv ? (grandPnl >= 0 ? "+" : "") + "₹" + fmtINR(grandPnl) : "--";
+  pnlEl.className = "val " + (grandPnl >= 0 ? "profit" : "loss");
+  const pctEl = document.getElementById("sumPnlPct");
+  pctEl.textContent = loadedInv ? `${grandPct >= 0 ? '+' : ''}${grandPct.toFixed(2)}%` : "--";
+  pctEl.className = "sub " + (grandPnl >= 0 ? "profit" : "loss");
+
+  const alertEl = document.getElementById("sumAlerts");
+  alertEl.textContent = dates.size ? alertCount : "--";
+  alertEl.className = "val " + (alertCount > 0 ? "loss" : "profit");
+  document.getElementById("sumNavDate").textContent = dates.size ? Array.from(dates)[0] : "--";
+  document.getElementById("sumLiveCount").textContent = `${loadedCount}/${portfolio.length} valued`;
+
+  renderManageList();
+}
+
+function toggleFolio(idx) { document.getElementById(`folio-${idx}`).classList.toggle("open"); }
+function switchView(name, btn) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById(`view-${name}`).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("filterBar").style.display = name === "manage" ? "none" : "flex";
+  window.scrollTo(0, 0);
+}
+
+/* IMPORT / EXPORT JSON, CSV & SCREENSHOT OCR */
+function handleImportJSON(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed) || !parsed.length || !parsed[0].scheme_code) {
+        return alert("Invalid portfolio.json format.");
+      }
+      if (!confirm(`Import ${parsed.length} scheme(s) from ${file.name} and replace current holdings?`)) return;
+      portfolio = parsed;
+      savePortfolio();
+      fetchAll();
+      alert(`Imported ${parsed.length} schemes! Fetching NAVs in batches of ${BATCH_SIZE}...`);
+    } catch (e) {
+      alert("Could not parse JSON file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function handleImportCSV(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) return alert("CSV file appears empty.");
+
+    const grouped = {};
+    let importedCount = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+      if (cols.length < 5) continue;
+      const code = parseInt(cols[0], 10);
+      const name = cols[1];
+      const label = cols[2] || "Folio 1";
+      const avg_nav = parseFloat(cols[3]);
+      const units = parseFloat(cols[4]);
+      if (!code || !name || !avg_nav || !units) continue;
+      if (!grouped[code]) grouped[code] = { name, scheme_code: code, folios: [] };
+      grouped[code].folios.push({ label, avg_nav, units });
+      importedCount++;
+    }
+    const nextList = Object.values(grouped);
+    if (!nextList.length) return alert("No valid rows found. Expected: scheme_code, name, folio_label, avg_nav, units");
+    if (!confirm(`Found ${nextList.length} scheme(s) and ${importedCount} folio(s). Replace current holdings?`)) return;
+    portfolio = nextList;
+    savePortfolio();
+    fetchAll();
+    alert("CSV imported successfully!");
+  };
+  reader.readAsText(file);
+}
+
+function exportJSONBackup() {
+  const blob = new Blob([JSON.stringify(portfolio, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `portfolio_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function handleScreenshotOCR(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+
+  const statusEl = document.getElementById("ocrStatus");
+  const boxEl = document.getElementById("ocrResultBox");
+  const wrapEl = document.getElementById("ocrPreviewWrap");
+  boxEl.style.display = "block";
+  wrapEl.style.display = "none";
+  boxEl.value = "";
+  pendingOcrRows = [];
+  statusEl.textContent = "Reading screenshot table locally...";
+
+  try {
+    const worker = await Tesseract.createWorker("eng", 1, {
+      logger: m => {
+        if (m.status === "recognizing text") {
+          statusEl.textContent = `Scanning text: ${Math.round((m.progress || 0) * 100)}%`;
+        }
+      }
+    });
+    const { data: { text } } = await worker.recognize(file);
+    await worker.terminate();
+
+    boxEl.value = text.trim();
+
+    const rawLines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const mergedRows = [];
+    let currentRow = "";
+
+    for (const line of rawLines) {
+      const lower = line.toLowerCase();
+      if (
+        lower.includes("folio no") ||
+        lower.includes("scheme name") ||
+        lower.includes("cost value") ||
+        /^total\b/i.test(line)
+      ) {
+        continue;
+      }
+
+      if (/^\d{6,}/.test(line) || /\bINF[A-Z0-9]{9}\b/i.test(line)) {
+        if (currentRow) mergedRows.push(currentRow);
+        currentRow = line;
+      } else if (currentRow) {
+        currentRow += " " + line;
+      }
+    }
+    if (currentRow) mergedRows.push(currentRow);
+
+    for (const row of mergedRows) {
+      const folioMatch = row.match(/\b(\d{6,})(?:\/\d+)?\b/);
+      const folioFull = folioMatch ? folioMatch[1] : "";
+      const label = folioFull ? `Folio ${folioFull.slice(-4)}` : "Folio 1";
+
+      const cleanRow = row.replace(/\b\d{1,2}-[A-Za-z]{3}-\d{4}\b/g, " ");
+      const numsRaw = cleanRow.match(/\b\d{1,3}(?:,\d{3})*(?:\.\d{1,4})|\b\d+\.\d{1,4}\b/g) || [];
+      const nums = numsRaw
+        .map(n => parseFloat(n.replace(/,/g, "")))
+        .filter(n => !isNaN(n) && n > 0);
+
+      if (nums.length < 2) continue;
+
+      const cost = nums[0];
+      const units = nums[1];
+
+      const rowLower = row.toLowerCase();
+      const matchedFund = portfolio.find(f => {
+        const words = f.name.toLowerCase().replace(/[^a-z\s]/g, "").split(/\s+/).filter(w => w.length > 2 && w !== "reg" && w !== "dir" && w !== "fund");
+        return words.length >= 2 && words.slice(0, 2).every(w => rowLower.includes(w));
+      });
+
+      const avgNav = units > 0 ? cost / units : 0;
+      const displayName = matchedFund
+        ? matchedFund.name
+        : row.replace(/\bINF[A-Z0-9]{9}\b/gi, "")
+             .replace(/^\d+(?:\/\d+)?\s*/, "")
+             .split(/\d{1,3}(?:,\d{3})*\.\d+/)[0]
+             .trim()
+             .slice(0, 32) || "Mutual Fund";
+
+      pendingOcrRows.push({
+        name: displayName,
+        scheme_code: matchedFund ? matchedFund.scheme_code : "",
+        label,
+        units: Number(units.toFixed(4)),
+        avg_nav: Number(avgNav.toFixed(4))
+      });
+    }
+
+    if (!pendingOcrRows.length) {
+      statusEl.textContent = "Could not detect table rows. Check the extracted text above.";
+      return;
+    }
+
+    renderOcrPreview();
+    wrapEl.style.display = "block";
+    statusEl.textContent = `Detected ${pendingOcrRows.length} holding row(s) (Units & Avg NAV only; Latest NAV stays live).`;
+  } catch (err) {
+    statusEl.textContent = "OCR failed. Check your internet connection for first-time engine load.";
+    console.error(err);
+  }
+}
+
+function renderOcrPreview() {
+  const container = document.getElementById("ocrPreviewRows");
+  container.innerHTML = pendingOcrRows.map((row, idx) => `
+    <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;">
+      <div style="display:flex;gap:6px;margin-bottom:5px;">
+        <input value="${row.name}" onchange="pendingOcrRows[${idx}].name=this.value" style="flex:2;padding:5px;border:1px solid #CBD5E1;border-radius:5px;" placeholder="Fund Name" />
+        <input value="${row.label}" onchange="pendingOcrRows[${idx}].label=this.value" style="flex:1;padding:5px;border:1px solid #CBD5E1;border-radius:5px;" placeholder="Folio" />
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input value="${row.avg_nav}" type="number" step="0.0001" onchange="pendingOcrRows[${idx}].avg_nav=parseFloat(this.value)||0" style="flex:1;padding:5px;border:1px solid #CBD5E1;border-radius:5px;" placeholder="Avg NAV" />
+        <input value="${row.units}" type="number" step="0.0001" onchange="pendingOcrRows[${idx}].units=parseFloat(this.value)||0" style="flex:1;padding:5px;border:1px solid #CBD5E1;border-radius:5px;" placeholder="Units" />
+        <button class="btn-danger" onclick="pendingOcrRows.splice(${idx},1);renderOcrPreview();">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function applyOcrRows() {
+  let updated = 0;
+  for (const r of pendingOcrRows) {
+    if (!r.units || !r.avg_nav) continue;
+
+    let existing = r.scheme_code
+      ? portfolio.find(f => f.scheme_code === parseInt(r.scheme_code, 10))
+      : portfolio.find(f => f.name.toLowerCase() === r.name.toLowerCase());
+
+    if (existing) {
+      const fMatch = existing.folios.find(f => f.label.toLowerCase() === (r.label || "folio 1").toLowerCase());
+      if (fMatch) {
+        fMatch.units = r.units;
+        fMatch.avg_nav = r.avg_nav;
+      } else {
+        existing.folios.push({ label: r.label || "Folio 1", avg_nav: r.avg_nav, units: r.units });
+      }
+      updated++;
+    } else if (r.scheme_code) {
+      portfolio.push({
+        name: r.name,
+        scheme_code: parseInt(r.scheme_code, 10),
+        folios: [{ label: r.label || "Folio 1", avg_nav: r.avg_nav, units: r.units }]
+      });
+      updated++;
+    }
+  }
+
+  if (!updated) return alert("No matching funds found to update. Tap Reset Defaults or link an AMFI code.");
+  savePortfolio();
+  document.getElementById("ocrPreviewWrap").style.display = "none";
+  fetchAll();
+  alert(`Updated ${updated} holding(s). Fetching live NAVs...`);
+}
+
+/* CHART MODAL (ON-DEMAND HISTORY) */
+async function openChartModal(idx) {
+  const fund = portfolio[idx];
+  let m = metricsCache[fund.scheme_code];
+
+  document.getElementById("chartTitle").textContent = fund.name;
+  document.getElementById("chartMeta").textContent = "Loading 1Y history...";
+  document.getElementById("chartModal").classList.add("open");
+  document.querySelectorAll(".tf-pill").forEach(p => p.classList.toggle("active", p.dataset.days === "365"));
+
+  if (!m || !m.hist || !m.hist.length) {
+    try {
+      m = await fetchFundHistory(fund.scheme_code, 3);
+      metricsCache[fund.scheme_code] = m;
+      saveNavCache();
+      renderAll();
+    } catch (e) {
+      document.getElementById("chartMeta").textContent = "Could not load 1Y chart history right now.";
+      return;
+    }
+  }
+
+  activeChartFund = { fund, m };
+  drawChart(365);
+}
+function closeChartModal() { document.getElementById("chartModal").classList.remove("open"); }
+function updateChartTimeframe(days, btn) {
+  document.querySelectorAll(".tf-pill").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  drawChart(days);
+}
+function drawChart(days) {
+  if (!activeChartFund) return;
+  const { fund, m } = activeChartFund;
+  const units = fund.folios.reduce((s, f) => s + f.units, 0);
+  const inv = fund.folios.reduce((s, f) => s + f.units * f.avg_nav, 0);
+  const avgNav = units > 0 ? inv / units : 0;
+
+  const latestDt = m.hist[m.hist.length - 1].dt;
+  const cutoff = new Date(latestDt.getTime() - days * 86400000);
+  const slice = days === 365 ? m.hist : m.hist.filter(h => h.dt >= cutoff);
+  const pts = slice.length >= 2 ? slice : m.hist;
+
+  const startNav = pts[0].nav, endNav = pts[pts.length - 1].nav;
+  const ret = ((endNav - startNav) / startNav) * 100;
+  document.getElementById("chartMeta").textContent =
+    `Period Change: ${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%  ·  Your Avg: ₹${avgNav.toFixed(2)}  ·  Latest: ₹${endNav.toFixed(2)}`;
+
+  if (activeChart) activeChart.destroy();
+  const ctx = document.getElementById("navChartCanvas").getContext("2d");
+  activeChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: pts.map(p => p.dateStr),
+      datasets: [
+        { label: "Daily NAV", data: pts.map(p => p.nav), borderColor: "#2563EB", borderWidth: 2, pointRadius: 0, tension: 0.15 },
+        { label: "Your Avg", data: pts.map(() => avgNav), borderColor: "#D97706", borderWidth: 1.5, borderDash: [5, 5], pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "bottom" } },
+      scales: { x: { ticks: { maxTicksLimit: 6 } } }
+    }
+  });
+}
+
+/* MANAGE PORTFOLIO */
+function addFolioFormRow(lbl = "", avg = "", units = "") {
+  const wrap = document.getElementById("folioFormRows");
+  const idx = wrap.children.length + 1;
+  const div = document.createElement("div");
+  div.className = "folio-edit-row";
+  div.innerHTML = `
+    <input placeholder="Label" value="${lbl || 'Folio ' + idx}" class="f-lbl" />
+    <input type="number" step="0.01" placeholder="Avg NAV" value="${avg}" class="f-avg" />
+    <input type="number" step="0.001" placeholder="Units" value="${units}" class="f-units" />
+    <button class="btn-danger" onclick="if(document.getElementById('folioFormRows').children.length>1) this.parentElement.remove()">✕</button>
+  `;
+  wrap.appendChild(div);
+}
+
+function saveNewFund() {
+  const name = document.getElementById("newFundName").value.trim();
+  const code = parseInt(document.getElementById("newFundCode").value.trim(), 10);
+  if (!name || !code) return alert("Enter a valid Fund Name and AMFI Scheme Code.");
+
+  const rows = Array.from(document.querySelectorAll("#folioFormRows .folio-edit-row"));
+  const folios = [];
+  for (const r of rows) {
+    const label = r.querySelector(".f-lbl").value.trim() || "Folio 1";
+    const avg_nav = parseFloat(r.querySelector(".f-avg").value);
+    const units = parseFloat(r.querySelector(".f-units").value);
+    if (!avg_nav || !units || avg_nav <= 0 || units <= 0) {
+      return alert(`Enter valid positive Avg NAV and Units for ${label}.`);
+    }
+    folios.push({ label, avg_nav, units });
+  }
+
+  const existing = portfolio.find(f => f.scheme_code === code);
+  if (existing) existing.folios.push(...folios);
+  else portfolio.push({ name, scheme_code: code, folios });
+
+  savePortfolio();
+  document.getElementById("newFundName").value = "";
+  document.getElementById("newFundCode").value = "";
+  document.getElementById("folioFormRows").innerHTML = "";
+  addFolioFormRow();
+  fetchAll();
+  alert("Saved! Portfolio updated on this device.");
+}
+
+function renderManageList() {
+  document.getElementById("manageCount").textContent = portfolio.length;
+  const el = document.getElementById("manageList");
+  el.innerHTML = portfolio.map((f, idx) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <div><b>${f.name}</b><br/><span style="font-size:11px;color:var(--muted);">Code: ${f.scheme_code} · ${f.folios.length} folio(s)</span></div>
+      <button class="btn-danger" onclick="deleteFund(${idx})">Delete</button>
+    </div>
+  `).join("");
+}
+
+function deleteFund(idx) {
+  if (!confirm(`Delete "${portfolio[idx].name}"?`)) return;
+  portfolio.splice(idx, 1);
+  savePortfolio();
+  renderAll();
+}
+
+function resetDefaults() {
+  if (!confirm("Reset portfolio back to your 13-folio default holdings?")) return;
+  portfolio = JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO));
+  savePortfolio();
+  fetchAll();
+}
+
+/* AMFI SEARCH */
+function openSearchModal() {
+  document.getElementById("searchQuery").value = document.getElementById("newFundName").value.trim();
+  document.getElementById("searchModal").classList.add("open");
+  if (document.getElementById("searchQuery").value.length >= 2) runAmfiSearch();
+}
+function closeSearchModal() { document.getElementById("searchModal").classList.remove("open"); }
+async function runAmfiSearch() {
+  const q = document.getElementById("searchQuery").value.trim();
+  const status = document.getElementById("searchStatus");
+  const list = document.getElementById("searchResults");
+  if (q.length < 2) return (status.textContent = "Enter at least 2 characters.");
+  status.textContent = "Searching...";
+  list.innerHTML = "";
+  try {
+    const res = await fetch(`https://api.mfapi.in/mf/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    status.textContent = `Showing ${Math.min(data.length, 40)} of ${data.length} matches. Tap to select:`;
+    list.innerHTML = data.slice(0, 40).map(item => `
+      <div class="search-item" onclick="selectAmfi(${item.schemeCode}, '${item.schemeName.replace(/'/g, "\\'")}')">
+        <b>${item.schemeCode}</b> — ${item.schemeName}
+      </div>
+    `).join("");
+  } catch (e) {
+    status.textContent = "Search failed. Check internet connection.";
+  }
+}
+function selectAmfi(code, name) {
+  document.getElementById("newFundCode").value = code;
+  if (!document.getElementById("newFundName").value.trim()) document.getElementById("newFundName").value = name;
+  closeSearchModal();
+}
+
+/* CSV EXPORT */
+function exportPnlCSV() {
+  const rows = [["Fund / Folio", "Units", "Avg NAV (Rs)", "Latest NAV (Rs)", "15d Change (%)", "Invested (Rs)", "Current Value (Rs)", "P&L (Rs)", "P&L (%)"]];
+  let gInv = 0, gCur = 0;
+  portfolio.forEach(f => {
+    const m = metricsCache[f.scheme_code];
+    if (!m) return;
+    const u = f.folios.reduce((s, x) => s + x.units, 0);
+    const inv = f.folios.reduce((s, x) => s + x.units * x.avg_nav, 0);
+    const cur = u * m.latestNav;
+    const pnl = cur - inv;
+    gInv += inv; gCur += cur;
+    const chg15 = m.chg15d !== null ? `${m.chg15d.toFixed(2)}%` : "";
+    rows.push([f.name, u.toFixed(4), (inv/u).toFixed(2), m.latestNav.toFixed(2), chg15, inv.toFixed(2), cur.toFixed(2), pnl.toFixed(2), ((pnl/inv)*100).toFixed(2) + "%"]);
+  });
+  const gPnl = gCur - gInv;
+  rows.push(["GRAND TOTAL", "", "", "", "", gInv.toFixed(2), gCur.toFixed(2), gPnl.toFixed(2), (gInv ? (gPnl/gInv)*100 : 0).toFixed(2) + "%"]);
+
+  const csvContent = "\uFEFF" + rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mf_pnl_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+addFolioFormRow();
+addFolioFormRow();
+renderAll();
+fetchAll();
+</script>
+</body>
+</html>
