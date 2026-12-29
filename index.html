@@ -394,74 +394,16 @@
   </nav>
 
 <script>
-const DEFAULT_PORTFOLIO = [
-  {
-    name: "Edelweiss Equity Savings (Dir)",
-    scheme_code: 140347,
-    folios: [{ label: "Folio 0383", avg_nav: 31.3775, units: 3.187 }]
-  },
-  {
-    name: "HDFC Flexi Cap (Reg)",
-    scheme_code: 101762,
-    folios: [
-      { label: "Folio 1342", avg_nav: 2022.4719, units: 17.8 },
-      { label: "Folio 6476", avg_nav: 1970.9333, units: 54.289 }
-    ]
-  },
-  {
-    name: "HDFC Mid Cap (Reg)",
-    scheme_code: 105758,
-    folios: [{ label: "Folio 6476", avg_nav: 207.74563, units: 182.916 }]
-  },
-  {
-    name: "ICICI Pru Value (Reg)",
-    scheme_code: 102594,
-    folios: [
-      { label: "Folio 9289", avg_nav: 459.36235, units: 109.935 },
-      { label: "Folio 3333", avg_nav: 480.82702, units: 8.319 },
-      { label: "Folio 0158", avg_nav: 456.14232, units: 124.961 }
-    ]
-  },
-  {
-    name: "Invesco Small Cap (Reg)",
-    scheme_code: 145139,
-    folios: [
-      { label: "Folio 2676", avg_nav: 48.6126, units: 102.854 },
-      { label: "Folio 3056", avg_nav: 48.5283, units: 208.126 },
-      { label: "Folio 9726", avg_nav: 49.0328, units: 244.734 }
-    ]
-  },
-  {
-    name: "Parag Parikh Flexi Cap (Reg)",
-    scheme_code: 122640,
-    folios: [
-      { label: "Folio 5378", avg_nav: 84.0289, units: 357.02 },
-      { label: "Folio 4063", avg_nav: 82.60189, units: 278.444 }
-    ]
-  },
-  {
-    name: "WhiteOak Multi Asset (Dir)",
-    scheme_code: 151745,
-    folios: [{ label: "Folio 5247", avg_nav: 16.77093, units: 59.627 }]
-  }
-];
+const DEFAULT_PORTFOLIO = [];
 
 // Fallback seed NAVs from 24-Dec-2026 MF Central CAS
-const SEED_NAVS = {
-  140347: { latestNav: 31.3405, latestDateStr: "24-12-2026" },
-  101762: { latestNav: 2198.147, latestDateStr: "24-12-2026" },
-  105758: { latestNav: 207.800, latestDateStr: "24-12-2026" },
-  102594: { latestNav: 476.53, latestDateStr: "24-12-2026" },
-  145139: { latestNav: 52.53, latestDateStr: "24-12-2026" },
-  122640: { latestNav: 86.9819, latestDateStr: "24-12-2026" },
-  151745: { latestNav: 16.6880, latestDateStr: "24-12-2026" }
-};
+const SEED_NAVS = {};
 
 const STORAGE_KEY = "mf_tracker_portfolio_v4";
 const CACHE_KEY = "mf_tracker_nav_cache_v5";
-const BATCH_SIZE = 5;         // Fast /latest batch size
+const BATCH_SIZE = 1;         // 1 at a time prevents dropped requests on content://
 const HIST_BATCH_SIZE = 1;    // 1 at a time prevents timeouts/rate limits
-const BATCH_DELAY_MS = 250;
+const BATCH_DELAY_MS = 600;   // Gentle pause between requests
 const HIST_DELAY_MS = 800;
 
 let portfolio = loadPortfolio();
@@ -901,7 +843,9 @@ function renderAll() {
   const alertEl = document.getElementById("sumAlerts");
   alertEl.textContent = dates.size ? alertCount : "--";
   alertEl.className = "val " + (alertCount > 0 ? "loss" : "profit");
-  document.getElementById("sumNavDate").textContent = dates.size ? Array.from(dates)[0] : "--";
+
+  const sortedDates = Array.from(dates).sort((a, b) => parseDMY(b) - parseDMY(a));
+  document.getElementById("sumNavDate").textContent = sortedDates.length ? sortedDates[0] : "--";
   document.getElementById("sumLiveCount").textContent = `${loadedCount}/${portfolio.length} valued`;
 
   renderManageList();
