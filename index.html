@@ -493,6 +493,56 @@ function setFilter(mode, btn) {
   renderAll();
 }
 
+// Fetch ALL official latest NAVs directly from AMFI NAVAll.txt in a single request
+async function fetchAmfiNavAll() {
+  const amfiUrl = "https://www.amfiindia.com/spages/NAVAll.txt";
+  const proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(amfiUrl)}`,
+    `https://corsproxy.io/?url=${encodeURIComponent(amfiUrl)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(amfiUrl)}`
+  ];
+
+  const monthMap = {
+    jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+    jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+  };
+
+  function toDMY(str) {
+    // Converts "28-Dec-2026" -> "28-12-2026"
+    const m = str.trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+    if (!m) return str.trim();
+    const dd = m[1].padStart(2, "0");
+    const mm = monthMap[m[2].toLowerCase()] || "01";
+    return `${dd}-${mm}-${m[3]}`;
+  }
+
+  for (const url of proxies) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text || !text.includes(";")) continue;
+
+      const map = {};
+      const lines = text.split(/\r?\n/);
+      for (const line of lines) {
+        const parts = line.split(";");
+        if (parts.length < 6) continue;
+        const code = parseInt(parts[0].trim(), 10);
+        const nav = parseFloat(parts[4].trim());
+        const dateRaw = parts[5].trim();
+        if (!isNaN(code) && !isNaN(nav) && dateRaw) {
+          map[code] = { latestNav: nav, latestDateStr: toDMY(dateRaw) };
+        }
+      }
+      if (Object.keys(map).length > 1000) return map;
+    } catch (e) {
+      console.warn("AMFI proxy failed:", url, e);
+    }
+  }
+  return null;
+}
+
 async function fetchLatestNav(code, retries = 3) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -601,11 +651,46 @@ async function fetchAll() {
   let liveOk = 0;
   let lastHistErr = "";
 
-  // Step 1: Fast /latest fetch
-  for (let i = 0; i < total; i += BATCH_SIZE) {
-    const batch = uniqueCodes.slice(i, i + BATCH_SIZE);
+  // Step 1: Fetch official AMFI NAVAll.txt first (single request, zero lag)
+  let sourceLabel = "AMFI";
+  document.getElementById("lastUpdated").textContent = "Fetching official AMFI NAVs...";
+  const amfiMap = await fetchAmfiNavAll();
+  const missingCodes = [];
+
+  if (amfiMap) {
+    uniqueCodes.forEach(code => {
+      const hit = amfiMap[code];
+      if (hit) {
+        const prev = metricsCache[code] || {};
+        metricsCache[code] = {
+          latestNav: hit.latestNav,
+          latestDateStr: hit.latestDateStr,
+          high52w: Math.max(prev.high52w || hit.latestNav, hit.latestNav),
+          low52w: prev.low52w ? Math.min(prev.low52w, hit.latestNav) : hit.latestNav,
+          vsHigh: prev.high52w ? ((hit.latestNav - Math.max(prev.high52w, hit.latestNav)) / Math.max(prev.high52w, hit.latestNav)) * 100 : 0,
+          vsLow: prev.low52w > 0 ? ((hit.latestNav - Math.min(prev.low52w, hit.latestNav)) / Math.min(prev.low52w, hit.latestNav)) * 100 : 0,
+          chg15d: prev.chg15d ?? null,
+          hist: prev.hist || []
+        };
+        liveOk++;
+        completed++;
+      } else {
+        missingCodes.push(code);
+      }
+    });
+    pFill.style.width = `${Math.round((completed / total) * 100)}%`;
+    saveNavCache();
+    renderAll();
+  } else {
+    sourceLabel = "mfapi";
+    missingCodes.push(...uniqueCodes);
+  }
+
+  // Fallback to api.mfapi.in only for schemes not found (or if AMFI proxy failed)
+  for (let i = 0; i < missingCodes.length; i += BATCH_SIZE) {
+    const batch = missingCodes.slice(i, i + BATCH_SIZE);
     document.getElementById("lastUpdated").textContent =
-      `Refreshing NAV ${Math.min(i + BATCH_SIZE, total)}/${total}...`;
+      `Fallback NAV ${Math.min(i + BATCH_SIZE, missingCodes.length)}/${missingCodes.length}...`;
 
     await Promise.allSettled(
       batch.map(async (code) => {
@@ -623,7 +708,7 @@ async function fetchAll() {
 
     saveNavCache();
     renderAll();
-    if (i + BATCH_SIZE < total) await delay(BATCH_DELAY_MS);
+    if (i + BATCH_SIZE < missingCodes.length) await delay(BATCH_DELAY_MS);
   }
 
   // Cooldown so API doesn't treat history calls as part of the /latest burst
@@ -663,8 +748,8 @@ async function fetchAll() {
   const now = new Date();
   const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
   const baseStatus = liveOk === total
-    ? `Updated ${timeStr} (${liveOk}/${total} live)`
-    : `Updated ${timeStr} (${liveOk}/${total} live, rest cached)`;
+    ? `Updated ${timeStr} (${liveOk}/${total} ${sourceLabel} live)`
+    : `Updated ${timeStr} (${liveOk}/${total} ${sourceLabel} live, rest cached)`;
   document.getElementById("lastUpdated").textContent = lastHistErr ? `${baseStatus} · ${lastHistErr}` : baseStatus;
   renderAll();
 }
